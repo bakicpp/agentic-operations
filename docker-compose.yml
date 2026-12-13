@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agentic_ops
+    # Not published on the host: the API reaches it on the compose network, and a local Postgres on
+    # 5432 would otherwise conflict. Uncomment to inspect it with psql: ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agentic_ops"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./backend
+    environment:
+      AOPS_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/agentic_ops
+      AOPS_AGENT_MODE: ${AOPS_AGENT_MODE:-auto}
+      AOPS_CLAUDE_MODEL: ${AOPS_CLAUDE_MODEL:-claude-haiku-5-5}
+      AOPS_CLAUDE_MAX_SPEND_USD: ${AOPS_CLAUDE_MAX_SPEND_USD:-5}
+      AOPS_CORS_ORIGINS: '["http://localhost:3000"]'
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000  # resolved by the browser, not the container
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:

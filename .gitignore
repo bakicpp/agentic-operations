@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+backend/*.db
+backend/*.checkpoints
+
+# Node
+node_modules/
+.next/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# Env / OS
+.env
+.DS_Store
+live-validation*.db*
+live-validation-report.json
